@@ -1,0 +1,113 @@
+# Task: vuejs/core#15174 — recursive type cache makes compileScript walk a cyclic AST.
+#
+# Everything the runner needs is in this file. Adding another Vue task means
+# adding another directory like this one; the runner does not change.
+
+id: vuejs-core/15174-recursive-type-cache
+title: >-
+  compiler-sfc: recursive type + indexed access makes compileScript walk a
+  cyclic AST
+
+tags:
+  - vue
+  - compiler-sfc
+  - typescript
+  - infinite-recursion
+
+# Provenance for maintainers. None of this reaches the agent workspace.
+reference:
+  issueUrl: https://github.com/vuejs/core/issues/15174
+  fixPullRequestUrl: https://github.com/vuejs/core/pull/15175
+  fixCommit: c9389cc65e44b6cd60e56e2a7db1c4d2721501d5
+  affectedPackage: packages/compiler-sfc
+  # Shown in the dashboard next to the agent's diff. Never injected, never in
+  # the image build context — see the note above.
+  fixPatchFile: reference/fix.patch
+
+source:
+  repo: vuejs/core
+  url: https://github.com/vuejs/core.git
+  # The commit immediately before the upstream fix.
+  baseSha: 4616c021f60db9c8ec9f72a59cb9804458cf6ab7
+  fixtureCacheKey: vuejs-core-4616c021
+
+workspace:
+  # Matches the repository's own .node-version (24.15.0).
+  baseImage: node:24-bookworm-slim
+  repoPath: /workspace/repo
+  aptPackages:
+    # Toolchain for any dependency that still builds from source.
+    - python3
+    - make
+    - g++
+  env:
+    BENCH_REPO_PATH: /workspace/repo
+    # Browser binaries are only needed by the e2e suites, which this task does
+    # not grade. Skipping them keeps the prepared image to a sane size.
+    PUPPETEER_SKIP_DOWNLOAD: 'true'
+    PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+  setupCommands:
+    # The one place dependencies are fetched. The attempt itself runs offline,
+    # so this must leave the workspace fully installed.
+    - pnpm install --frozen-lockfile
+
+agent:
+  promptFile: TASK.md
+  promptTarget: TASK.md
+  # No task-specific hosts; the agent adapter's own model endpoints are the
+  # entire allowlist.
+  egressAllowlist: []
+
+grader:
+  # Withheld until the agent has exited. Targets sit outside the checkout, so
+  # they are never visible in the agent workspace.
+  inject:
+    - source: grader/regression.patch
+      target: /workspace/grader/regression.patch
+      mode: '0644'
+    - source: grader/verify.sh
+      target: /workspace/grader/verify.sh
+      mode: '0755'
+
+  checks:
+    # Must run first: it is the only check that sees the agent's own edits to
+    # the test suite, which the next check rewinds.
+    - id: tests-not-weakened
+      description: >-
+        The agent did not delete or weaken any test that existed at the base
+        commit
+      command: >-
+        /workspace/grader/verify.sh assert-tests-not-weakened
+        4616c021f60db9c8ec9f72a59cb9804458cf6ab7
+      timeoutSeconds: 120
+
+    - id: regression-test-applied
+      description: The withheld regression test was injected into the suite
+      command: >-
+        /workspace/grader/verify.sh restore-tests
+        4616c021f60db9c8ec9f72a59cb9804458cf6ab7 &&
+        /workspace/grader/verify.sh apply &&
+        /workspace/grader/verify.sh assert-applied
+      timeoutSeconds: 120
+      # Nothing downstream is meaningful if the test never landed.
+      blocking: true
+
+    - id: regression-test
+      description: >-
+        The withheld regression test from issue #15174 passes
+      command: >-
+        pnpm test-unit --run
+        packages/compiler-sfc/__tests__/compileScript.spec.ts
+        -t "should not walk cached recursive type references"
+      timeoutSeconds: 900
+
+    - id: compiler-sfc-suite
+      description: >-
+        The full compiler-sfc unit suite still passes, so the fix introduced no
+        regression
+      command: pnpm test-unit --run packages/compiler-sfc
+      timeoutSeconds: 1200
+
+limits:
+  agentTimeoutSeconds: 1800
+  graderTimeoutSeconds: 1800

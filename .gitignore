@@ -1,0 +1,14 @@
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Prepared fixture checkouts and dependency caches (large, reproducible).
+.cache/
+
+# Generated attempt results. Keep the directory, ignore the output.
+results/*
+!results/.gitkeep
+
+.DS_Store
+.env
+.env.local

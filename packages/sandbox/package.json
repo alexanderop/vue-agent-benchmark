@@ -1,0 +1,16 @@
+{
+  "name": "@vue-bench/sandbox",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./runtime/egress-proxy.mjs": "./runtime/egress-proxy.mjs"
+  },
+  "scripts": {
+    "build": "tsc --build"
+  },
+  "dependencies": {
+    "@vue-bench/core": "workspace:*"
+  }
+}

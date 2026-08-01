@@ -1,0 +1,21 @@
+{
+  "name": "@vue-bench/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "bench": "./src/main.ts"
+  },
+  "scripts": {
+    "build": "tsc --build",
+    "bench": "tsx src/main.ts"
+  },
+  "dependencies": {
+    "@vue-bench/core": "workspace:*",
+    "@vue-bench/sandbox": "workspace:*",
+    "commander": "^15.0.0"
+  },
+  "devDependencies": {
+    "tsx": "^4.20.6"
+  }
+}

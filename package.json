@@ -1,0 +1,28 @@
+{
+  "name": "vue-agent-benchmark",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.2",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "bench": "pnpm --filter @vue-bench/cli exec tsx src/main.ts",
+    "dashboard": "pnpm --filter @vue-bench/dashboard dev",
+    "build": "pnpm -r build",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --build --force && pnpm --filter @vue-bench/dashboard typecheck",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "check": "pnpm lint && pnpm typecheck && pnpm test",
+    "test:integration": "BENCH_INTEGRATION=1 vitest run --testTimeout=900000 --hookTimeout=900000"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.5.6",
+    "@types/node": "^26.1.2",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.10"
+  }
+}
